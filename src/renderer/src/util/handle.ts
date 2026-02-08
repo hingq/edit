@@ -1,20 +1,21 @@
 import { KeyboardEvent } from 'react'
 import { getCurrentEle, setCursorToElement } from '@renderer/util/util'
 import { make } from '@editorjs/dom'
+import { API } from '@editorjs/editorjs'
 
-export function isLinkDelete(e): boolean {
+export function isLinkDelete(e: any): boolean {
   return (
     e.key === 'Backspace' &&
     e.target.innerText.trim().length === 0 &&
     e.target.getAttribute('data-type') === 'link'
   )
 }
-export function isUnOrderListDelete(e): boolean {
+export function isUnOrderListDelete(e: any): boolean {
   return e.key === 'Backspace' && e.target.getAttribute('data-type') === 'unOrderList'
 }
 
 // 引用删除
-export function isQuoteDelete(e): boolean {
+export function isQuoteDelete(e: any): boolean {
   return (
     e.key === 'Backspace' &&
     e.target.getAttribute('data-type') === 'quote' &&
@@ -23,7 +24,7 @@ export function isQuoteDelete(e): boolean {
 }
 
 // 标题删除
-export function isdeleteHead(e): boolean {
+export function isdeleteHead(e: any): boolean {
   return (
     e.key === 'Backspace' &&
     e.target.getAttribute('data-type') === 'header' &&
@@ -31,7 +32,7 @@ export function isdeleteHead(e): boolean {
   )
 }
 // title
-export function isHeading(e: KeyboardEvent): boolean {
+export function isHeading(e: KeyboardEvent | globalThis.KeyboardEvent): boolean {
   return (e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '6'
 }
 // code 删除
@@ -39,11 +40,11 @@ export function isBackspaceOnEmptyCodeBlock(key: string, target: HTMLElement): b
   return key === 'Backspace' && target.contentEditable === 'true' && target.tagName === 'CODE'
 }
 // enter键
-export function isEnterOnOrderedList(key: string, target: HTMLElement, el): boolean {
-  return key === 'Enter' && target instanceof HTMLOListElement && el.parentElement !== target
+export function isEnterOnOrderedList(key: string, target: HTMLElement, el: HTMLElement | undefined): boolean {
+  return key === 'Enter' && target instanceof HTMLOListElement && !!el && el.parentElement !== target
 }
-export function isEnterOnunOrderedList(key: string, target: HTMLElement, el): boolean {
-  return key === 'Enter' && target instanceof HTMLUListElement && el.parentElement !== target
+export function isEnterOnunOrderedList(key: string, target: HTMLElement, el: HTMLElement | undefined): boolean {
+  return key === 'Enter' && target instanceof HTMLUListElement && !!el && el.parentElement !== target
 }
 export function isBackspaceOnOrderedList(key: string, target: HTMLElement): boolean {
   return key === 'Backspace' && target instanceof HTMLOListElement
@@ -54,8 +55,8 @@ export function isArrowDown(key: string, target: HTMLElement): boolean {
   return key === 'ArrowDown' && target instanceof HTMLOListElement
 }
 
-export function deleteCurrentBlock(editorApi: any): void {
-  const index = editorApi.blocks.getCurrentBlockIndex?.()
+export function deleteCurrentBlock(editorApi: API): void {
+  const index = editorApi.blocks.getCurrentBlockIndex()
   if (index !== -1) {
     editorApi.blocks.delete(index)
   }
@@ -65,7 +66,7 @@ export function deleteCurrentBlock(editorApi: any): void {
  *
  * 处理order\unOrder 删除逻辑
  */
-export function handleOrderedListBackspace(target: any, editorApi: any): void {
+export function handleOrderedListBackspace(target: any, editorApi: API): void {
   /*
    * 处理orderList删除逻辑*/
   const currentLi = getCurrentEle()
@@ -88,7 +89,7 @@ export function handleOrderedListBackspace(target: any, editorApi: any): void {
  * @param {HTMLElement} node
  * @param {target}
  * */
-const deleteLi = (node: HTMLElement, cur: HTMLElement, target, edtior): void => {
+const deleteLi = (node: HTMLElement, cur: HTMLElement, target: any, edtior: API): void => {
   let pre = (cur.previousElementSibling as HTMLLIElement) || null
   //处理嵌套
   if (!pre && node != target) pre = node.previousElementSibling as HTMLLIElement
@@ -104,15 +105,20 @@ const deleteLi = (node: HTMLElement, cur: HTMLElement, target, edtior): void => 
 export const inertBlock = (
   index: number,
   block: any,
-  editor: any,
+  editor: API,
   type: string,
-  level?: any
+  level?: number
 ): void => {
   const text = block.holder.innerText
-  editor.blocks.insert(type, { text: text || '', level }, {}, index > 0 ? index : 0, false, true)
-  setTimeout(() => {
-    editor.focus(true)
-  }, 100)
+  // @ts-ignore: insert returns Promise
+  editor.blocks.insert(type, { text: text || '', level }, {}, index > 0 ? index : 0, false, true).then(() => {
+    editor.caret.focus(true)
+  }).catch((e) => {
+    console.error('Failed to insert block', e)
+    setTimeout(() => {
+       editor.caret.focus(true)
+    }, 100)
+  })
 }
 
 function getEditDiv(name: string = 'name', href: string = 'https://www.example.com'): HTMLElement {
@@ -121,7 +127,8 @@ function getEditDiv(name: string = 'name', href: string = 'https://www.example.c
     innerText: `[${name}](${href})`
   })
 }
-export function handleEdit(e: any, api: any, index: number): void {
+
+export function handleEdit(e: any, api: API, index: number): void {
   e.preventDefault()
   e.stopPropagation()
   const Regex = /\[(.*?)\]\((.*?)\)/
@@ -130,12 +137,15 @@ export function handleEdit(e: any, api: any, index: number): void {
   const newText = getEditDiv(text, href)
   newText.setAttribute('data-type', 'link')
   newText.addEventListener('blur', () => {
-    const [_, text, href] = newText.innerText.match(Regex) || []
-    if (!text) return
-    if (text.trim().length === 0) return
+    const match = newText.innerText.match(Regex)
+    const textVal = match ? match[1] : null
+    const hrefVal = match ? match[2] : null
+    
+    if (!textVal) return
+    if (textVal.trim().length === 0) return
     const data = {
-      text: text || '请检查输入',
-      href: href || ''
+      text: textVal || '请检查输入',
+      href: hrefVal || ''
     }
     api.blocks.insert('link', data, {}, index, true, true)
   })

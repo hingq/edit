@@ -1,6 +1,6 @@
-import { API, BlockTool, BlockToolConstructorOptions } from '@editorjs/editorjs'
+import { BlockTool, BlockToolConstructorOptions } from '@editorjs/editorjs'
 import { make } from '@editorjs/dom'
-import { LinkIcon } from '@renderer/util/icon/link'
+import { LinkIcon } from '@renderer/assets/icons/link'
 
 interface LinkData {
   text: string
@@ -8,28 +8,26 @@ interface LinkData {
 }
 
 export default class Link implements BlockTool {
-  private api: API
   private data: LinkData
   private container!: HTMLAnchorElement
   private readOnly: boolean
-  constructor({ data, api, readOnly }: BlockToolConstructorOptions<LinkData>) {
-    this.api = api
+  constructor({ data, readOnly }: BlockToolConstructorOptions<LinkData>) {
     this.readOnly = readOnly
     this.data = data || { text: '', href: '' }
   }
 
-  public static get toolbox() {
+  public static get toolbox(): { title: string; icon: typeof LinkIcon } {
     return {
       title: 'Link',
       icon: LinkIcon
     }
   }
 
-  public static get enableLineBreaks() {
+  public static get enableLineBreaks(): boolean {
     return true
   }
 
-  public static get isReadOnlySupported() {
+  public static get isReadOnlySupported(): boolean {
     return true
   }
 

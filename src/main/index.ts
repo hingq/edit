@@ -52,6 +52,33 @@ app.whenReady().then(() => {
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
 
+  ipcMain.handle('open-directory', async () => {
+    const { dialog } = await import('electron')
+    const { filePaths } = await dialog.showOpenDialog({
+      properties: ['openDirectory']
+    })
+    
+    if (filePaths.length === 0) {
+      return null
+    }
+
+    const dirPath = filePaths[0]
+    const fs = await import('fs/promises')
+    const files = await fs.readdir(dirPath)
+    // Filter for .md files
+    const mdFiles = files.filter(file => file.endsWith('.md'))
+    
+    return {
+      path: dirPath,
+      files: mdFiles
+    }
+  })
+
+  ipcMain.handle('read-file', async (_, filePath) => {
+    const fs = await import('fs/promises')
+    return await fs.readFile(filePath, 'utf-8')
+  })
+
   createWindow()
 
   app.on('activate', function () {

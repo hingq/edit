@@ -1,8 +1,12 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import { shell } from 'electron'
+
 // Custom APIs for renderer
-const api = {}
+const api = {
+  openDirectory: (): Promise<{ path: string; files: string[] } | null> =>
+    ipcRenderer.invoke('open-directory'),
+  readFile: (path: string): Promise<string> => ipcRenderer.invoke('read-file', path)
+}
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
@@ -20,10 +24,3 @@ if (process.contextIsolated) {
   // @ts-ignore (define in dts)
   window.api = api
 }
-
-// 暴露方法
-contextBridge.exposeInMainWorld('electron', {
-  open: (url: string) => {
-    shell.openExternal(url)
-  }
-})

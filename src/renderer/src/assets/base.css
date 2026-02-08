@@ -68,24 +68,27 @@ div {
   outline: none !important;
 }
 
+/* Removed conflicting pre/code styles to allow main.css to control them */
 pre {
-  display: flex;
+  display: block; /* Changed from flex to block to prevent single-line issue */
   outline: none;
-  min-height: 100px; /* 设置最小高度 */
-  max-height: 270px; /* 允许滚动 */
+  min-height: auto; /* Allow height to adapt to content */
+  max-height: 600px; /* Increased max-height for better visibility */
+  white-space: pre; /* Ensure whitespace is preserved */
 }
 
 code {
   color: #f2f2f2;
   display: block;
-  min-height: 100px;
-  max-height: 270px;
+  min-height: auto; /* Allow height to adapt to content */
+  max-height: 600px; /* Increased max-height for better visibility */
   min-width: 490px;
   width: auto;
   outline: none;
   border: none;
   background: transparent;
   overflow: auto;
+  white-space: pre; /* Ensure whitespace is preserved */
 }
 
 .lan-span {
@@ -114,7 +117,7 @@ li {
 li {
   text-align: left;
 }
-:is(ul)>li {
+:is(ul) > li {
   list-style-type: circle;
 }
 ul {
